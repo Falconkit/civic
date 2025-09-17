@@ -1,0 +1,20 @@
+{
+  "short_name": "EduQuest",
+  "name": "EduQuest: Gamified Learning",
+  "icons": [
+    {
+      "src": "https://placehold.co/192x192/4F46E5/FFFFFF?text=EQ",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://placehold.co/512x512/4F46E5/FFFFFF?text=EQ",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#4F46E5",
+  "background_color": "#ffffff"
+}

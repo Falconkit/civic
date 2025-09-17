@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduQuest - Gamified Learning</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Ant Design CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/antd/5.14.1/reset.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- React & Babel for JSX compilation -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Day.js for Ant Design -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    
+    <!-- Ant Design JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/antd/5.14.1/antd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    
+    <!-- Lucide Icons (Correct UMD bundle) -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.372.0/dist/lucide-react.umd.js"></script>
+
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4F46E5">
+    <link rel="apple-touch-icon" href="https://placehold.co/192x192/4F46E5/FFFFFF?text=EQ">
+
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f0f2f5;
+      }
+      @import url('https://rsms.me/inter/inter.css');
+
+      /* Chatbot Styles */
+      .chatbot-window {
+        transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+      }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+        const { Button, Card, Avatar, Typography, Progress, Table, Tag, Row, Col, Statistic, Select, message, Modal, Input } = antd;
+        const { Title, Text, Paragraph } = Typography;
+
+        // --- MOCK DATA ---
+        const MOCK_DATA = {
+            students: [
+                { id: 1, name: "Arjun Kumar", class: "10A", points: 1250, avatar: 'https://i.pravatar.cc/150?u=a042581f4e29026704d' },
+                { id: 2, name: "Priya Singh", class: "10A", points: 1480, avatar: 'https://i.pravatar.cc/150?u=a042581f4e29026705d' },
+                { id: 3, name: "Rohan Sharma", class: "10A", points: 980, avatar: 'https://i.pravatar.cc/150?u=a042581f4e29026706d' },
+                { id: 4, name: "Sneha Reddy", class: "10A", points: 1520, avatar: 'https://i.pravatar.cc/150?u=a042581f4e29026707d' },
+            ],
+            teacher: { id: 101, name: "Mrs. Gupta", class: "10A" },
+            modules: [
+                { id: 'sci-01', title: "Cellular Biology", subject: "Science", icon: 'TestTube2', completed: true, score: 95 },
+                { id: 'math-01', title: "Algebraic Equations", subject: "Math", icon: 'Sigma', completed: true, score: 88 },
+                { id: 'tech-01', title: "Introduction to Python", subject: "Technology", icon: 'Code', completed: false, score: null },
+                { id: 'eng-01', title: "Gravitational Forces", subject: "Engineering", icon: 'Orbit', completed: false, score: null },
+            ],
+            badges: [
+                { id: 1, name: "Science Whiz", icon: 'FlaskConical', description: "Complete 5 science modules." },
+                { id: 2, name: "Math Magician", icon: 'Calculator', description: "Score over 90% in 3 math quizzes." },
+                { id: 3, name: "Perfect Score", icon: 'Award', description: "Get 100% on any quiz." },
+                { id: 4, "name": "Streak Starter", icon: 'Zap', description: "Log in for 3 consecutive days." },
+            ],
+            progress: {
+                1: [{ moduleId: 'sci-01', score: 95 }, { moduleId: 'math-01', score: 88 }],
+                2: [{ moduleId: 'sci-01', score: 100 }, { moduleId: 'math-01', score: 92 }, { moduleId: 'tech-01', score: 95 }],
+                3: [{ moduleId: 'sci-01', score: 80 }],
+                4: [{ moduleId: 'sci-01', score: 98 }, { moduleId: 'math-01', score: 90 }],
+            }
+        };
+
+        const Icon = ({ name, ...props }) => {
+            if (!window.lucide) { console.error("Lucide icons not loaded."); return null; }
+            const LucideIcon = window.lucide[name];
+            if (!LucideIcon) { console.warn(`Lucide icon "${name}" not found.`); return null; }
+            return React.createElement(LucideIcon, props);
+        };
+
+        // --- App Component ---
+        const App = () => {
+            const [user, setUser] = useState(null);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                setTimeout(() => setLoading(false), 1000);
+            }, []);
+
+            const handleLogin = (role, username) => {
+                if (role === 'student') {
+                    const studentUser = MOCK_DATA.students.find(s => s.name.toLowerCase().startsWith(username.toLowerCase()));
+                    if(studentUser) {
+                        setUser({ role: 'student', ...studentUser });
+                        message.success(`Welcome back, ${studentUser.name}!`);
+                    } else {
+                        message.error("Student not found!");
+                    }
+                } else {
+                    setUser({ role: 'teacher', ...MOCK_DATA.teacher });
+                    message.success(`Welcome, ${MOCK_DATA.teacher.name}!`);
+                }
+            };
+            
+            const handleLogout = () => {
+                setUser(null);
+                message.info("You have been logged out.");
+            };
+
+            if (loading) {
+                return <div className="flex justify-center items-center h-screen bg-gray-100">
+                           <div className="text-center">
+                               <Icon name="BookOpenCheck" className="w-16 h-16 text-indigo-600 mx-auto animate-bounce" />
+                               <Title level={2} className="mt-4">EduQuest</Title>
+                               <Text>Loading your learning adventure...</Text>
+                           </div>
+                       </div>
+            }
+
+            if (!user) {
+                return <LoginScreen onLogin={handleLogin} />;
+            }
+            
+            return (
+                <div className="min-h-screen bg-gray-100">
+                    <Header user={user} onLogout={handleLogout} />
+                    <main className="p-4 md:p-8 max-w-7xl mx-auto">
+                        {user.role === 'student' ? <StudentDashboard user={user} /> : <TeacherDashboard user={user} />}
+                    </main>
+                    <Chatbot />
+                </div>
+            );
+        };
+
+        // --- Chatbot Component ---
+        const Chatbot = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [messages, setMessages] = useState([
+                { sender: 'bot', text: 'Hello! I am your learning assistant. How can I help you today?' }
+            ]);
+            const [inputValue, setInputValue] = useState('');
+            const messagesEndRef = useRef(null);
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(scrollToBottom, [messages]);
+            
+            const getBotResponse = (userInput) => {
+                const lowerInput = userInput.toLowerCase();
+                if (lowerInput.includes('hello') || lowerInput.includes('hi')) {
+                    return "Hi there! What can I help you learn about?";
+                }
+                if (lowerInput.includes('points')) {
+                    return "You earn points by completing learning modules and quizzes. The higher your score, the more points you get!";
+                }
+                if (lowerInput.includes('badges')) {
+                    return "Badges are special awards for achieving milestones, like completing all science modules or getting a perfect score.";
+                }
+                 if (lowerInput.includes('algebra')) {
+                    return "Algebra is a branch of mathematics that uses symbols and letters to represent numbers and quantities in formulas and equations.";
+                }
+                if (lowerInput.includes('cell') || lowerInput.includes('biology')) {
+                    return "A cell is the basic structural and functional unit of all known organisms. It's the smallest unit of life!";
+                }
+                if (lowerInput.includes('python')) {
+                    return "Python is a popular, high-level programming language known for its easy-to-read syntax. It's great for beginners!";
+                }
+                return "That's a great question! I'm still learning about that topic. Try asking about points, badges, algebra, or cells.";
+            };
+
+            const handleSendMessage = (e) => {
+                e.preventDefault();
+                if (inputValue.trim() === '') return;
+
+                const userMessage = { sender: 'user', text: inputValue };
+                setMessages(prev => [...prev, userMessage]);
+                setInputValue('');
+
+                setTimeout(() => {
+                    const botResponse = { sender: 'bot', text: getBotResponse(inputValue) };
+                    setMessages(prev => [...prev, botResponse]);
+                }, 1000);
+            };
+
+            return (
+                <div>
+                    {/* Chat Window */}
+                    <div className={`chatbot-window fixed bottom-24 right-4 sm:right-8 w-80 sm:w-96 h-[500px] bg-white rounded-lg shadow-2xl flex flex-col ${isOpen ? 'transform translate-y-0 opacity-100' : 'transform translate-y-10 opacity-0 pointer-events-none'}`}>
+                        <div className="p-4 bg-indigo-600 text-white rounded-t-lg flex justify-between items-center">
+                            <div className="flex items-center space-x-3">
+                                <Icon name="Bot" />
+                                <Title level={5} className="!mb-0 text-white">Learning Assistant</Title>
+                            </div>
+                            <button onClick={() => setIsOpen(false)} className="hover:opacity-75"><Icon name="X" size={20} /></button>
+                        </div>
+                        <div className="flex-1 p-4 overflow-y-auto bg-gray-50">
+                            <div className="space-y-4">
+                                {messages.map((msg, index) => (
+                                    <div key={index} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                        <div className={`max-w-xs px-4 py-2 rounded-2xl ${msg.sender === 'user' ? 'bg-indigo-500 text-white rounded-br-none' : 'bg-gray-200 text-gray-800 rounded-bl-none'}`}>
+                                            {msg.text}
+                                        </div>
+                                    </div>
+                                ))}
+                                <div ref={messagesEndRef} />
+                            </div>
+                        </div>
+                        <form onSubmit={handleSendMessage} className="p-4 border-t">
+                            <div className="flex items-center space-x-2">
+                                <Input
+                                    type="text"
+                                    value={inputValue}
+                                    onChange={(e) => setInputValue(e.target.value)}
+                                    placeholder="Ask me something..."
+                                    className="flex-1"
+                                    size="large"
+                                />
+                                <Button type="primary" htmlType="submit" size="large" icon={<Icon name="Send" />} />
+                            </div>
+                        </form>
+                    </div>
+
+                    {/* Chat Toggle Button */}
+                    <button 
+                        onClick={() => setIsOpen(!isOpen)} 
+                        className="fixed bottom-6 right-4 sm:right-8 bg-indigo-600 text-white w-16 h-16 rounded-full shadow-lg flex items-center justify-center hover:bg-indigo-700 transition-transform duration-200 hover:scale-110"
+                        aria-label="Toggle Chatbot"
+                    >
+                        <Icon name={isOpen ? "X" : "MessageCircle"} size={32} />
+                    </button>
+                </div>
+            );
+        };
+        
+        // --- Login Screen ---
+        const LoginScreen = ({ onLogin }) => {
+            const [username, setUsername] = useState("Arjun"); // Default for demo
+            const studentNames = MOCK_DATA.students.map(s => s.name);
+            return (
+                <div className="flex flex-col justify-center items-center h-screen bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
+                    <Card className="w-11/12 max-w-md bg-white/20 backdrop-blur-lg border-0 shadow-2xl">
+                        <div className="text-center mb-8">
+                           <Icon name="BookOpenCheck" className="w-16 h-16 text-white mx-auto" />
+                           <Title level={1} className="text-white !mb-1">Welcome to EduQuest</Title>
+                           <Text className="text-gray-200">Your gamified learning journey starts here.</Text>
+                        </div>
+                        <div className="mb-4">
+                            <Text className="text-white">Select a student to log in:</Text>
+                            <Select defaultValue={username} className="w-full mt-2" size="large" onChange={(value) => setUsername(value)} options={studentNames.map(name => ({ value: name, label: name }))} />
+                        </div>
+                        <Button type="primary" size="large" className="w-full bg-white !text-indigo-600 font-bold" onClick={() => onLogin('student', username)}>Login as Student</Button>
+                        <Button type="default" size="large" className="w-full mt-4 bg-transparent !text-white border-white hover:!bg-white/10" onClick={() => onLogin('teacher')}>Login as Teacher</Button>
+                    </Card>
+                    <Text className="mt-8 text-gray-300">Built for rural education with offline access.</Text>
+                </div>
+            );
+        };
+
+        // --- Header Component ---
+        const Header = ({ user, onLogout }) => (
+            <header className="bg-white shadow-md">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                    <div className="flex items-center space-x-2">
+                       <Icon name="BookOpenCheck" className="w-8 h-8 text-indigo-600" />
+                       <Title level={3} className="!mb-0">EduQuest</Title>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                       <Avatar src={user.avatar} size="large">{user.name[0]}</Avatar>
+                       <div>
+                         <Text strong>{user.name}</Text>
+                         <Text type="secondary" className="block capitalize">{user.role}</Text>
+                       </div>
+                       <Button icon={<Icon name="LogOut" />} onClick={onLogout}>Logout</Button>
+                    </div>
+                </div>
+            </header>
+        );
+
+        // --- Student Dashboard ---
+        const StudentDashboard = ({ user }) => {
+            const earnedBadges = MOCK_DATA.badges.slice(0, 2);
+            return (
+                <div>
+                  <Row gutter={[24, 24]}>
+                    <Col xs={24} lg={16}>
+                       <Title level={2}>My Learning Modules</Title>
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                         {MOCK_DATA.modules.map(module => <ModuleCard key={module.id} module={module} />)}
+                       </div>
+                    </Col>
+                    <Col xs={24} lg={8}>
+                       <Card className="mb-6 shadow-lg">
+                         <Statistic title="My Points" value={user.points} prefix={<Icon name="Star" className="text-yellow-500" />} />
+                       </Card>
+                       <Card title={<><Icon name="Award" className="mr-2" /> Earned Badges</>} className="shadow-lg">
+                           <div className="space-y-4">
+                            {earnedBadges.map(badge => (
+                                <div key={badge.id} className="flex items-center space-x-4">
+                                  <div className="p-3 bg-indigo-100 rounded-full">
+                                    <Icon name={badge.icon} className="text-indigo-600 w-6 h-6" />
+                                  </div>
+                                  <div>
+                                    <Text strong>{badge.name}</Text>
+                                    <Paragraph type="secondary" className="!mb-0">{badge.description}</Paragraph>
+                                  </div>
+                                </div>
+                            ))}
+                           </div>
+                       </Card>
+                    </Col>
+                  </Row>
+                </div>
+            );
+        };
+
+        const ModuleCard = ({ module }) => (
+          <Card hoverable className="shadow-md overflow-hidden">
+            <div className="flex items-center space-x-4">
+              <div className={`p-4 rounded-lg ${module.completed ? 'bg-green-100' : 'bg-gray-100'}`}>
+                <Icon name={module.icon} className={`w-8 h-8 ${module.completed ? 'text-green-600' : 'text-gray-600'}`} />
+              </div>
+              <div className="flex-grow">
+                <Text strong>{module.title}</Text>
+                <Tag color={module.subject === 'Science' ? 'cyan' : 'blue'}>{module.subject}</Tag>
+              </div>
+              <div>
+                {module.completed ? (
+                  <div className="text-center">
+                    <Progress type="circle" percent={module.score} width={50} format={percent => `${percent}%`}/>
+                    <Text type="secondary" className="block text-xs mt-1">Score</Text>
+                  </div>
+                ) : ( <Button type="primary">Start</Button> )}
+              </div>
+            </div>
+          </Card>
+        );
+
+        // --- Teacher Dashboard ---
+        const TeacherDashboard = ({ user }) => {
+            const classProgress = useMemo(() => {
+                const totalModules = MOCK_DATA.modules.length;
+                const completedCount = Object.values(MOCK_DATA.progress).flat().length;
+                const totalPossible = MOCK_DATA.students.length * totalModules;
+                return Math.round((completedCount / totalPossible) * 100);
+            }, []);
+
+            const averageScore = useMemo(() => {
+                const allScores = Object.values(MOCK_DATA.progress).flat().map(p => p.score);
+                if (allScores.length === 0) return 0;
+                const sum = allScores.reduce((a, b) => a + b, 0);
+                return Math.round(sum / allScores.length);
+            }, []);
+
+            const tableData = MOCK_DATA.students.map(student => {
+                const studentProgress = MOCK_DATA.progress[student.id] || [];
+                const modulesCompleted = studentProgress.length;
+                const avgStudentScore = studentProgress.length > 0 ? Math.round(studentProgress.reduce((sum, p) => sum + p.score, 0) / studentProgress.length) : 0;
+                return { key: student.id, name: student.name, avatar: student.avatar, points: student.points, modulesCompleted, avgScore: avgStudentScore };
+            });
+
+            const columns = [
+                { title: 'Student Name', dataIndex: 'name', key: 'name', render: (text, record) => (<div className="flex items-center"><Avatar src={record.avatar} /><Text strong className="ml-4">{text}</Text></div>) },
+                { title: 'Points', dataIndex: 'points', key: 'points', sorter: (a, b) => a.points - b.points },
+                { title: 'Modules Completed', dataIndex: 'modulesCompleted', key: 'modulesCompleted', sorter: (a, b) => a.modulesCompleted - b.modulesCompleted },
+                { title: 'Average Score', dataIndex: 'avgScore', key: 'avgScore', render: (score) => <Progress percent={score} />, sorter: (a, b) => a.avgScore - b.avgScore },
+            ];
+
+            return (
+                <div>
+                   <Title level={2}>Teacher Dashboard - Class {user.class}</Title>
+                   <Row gutter={[24, 24]} className="mb-8">
+                      <Col xs={24} md={8}><Card><Statistic title="Total Students" value={MOCK_DATA.students.length} prefix={<Icon name="Users" />} /></Card></Col>
+                      <Col xs={24} md={8}><Card><Statistic title="Class Progress" value={classProgress} suffix="%" /><Progress percent={classProgress} showInfo={false} /></Card></Col>
+                      <Col xs={24} md={8}><Card><Statistic title="Class Average Score" value={averageScore} suffix="%" /></Card></Col>
+                   </Row>
+                   <Card title="Student Progress Overview"><Table columns={columns} dataSource={tableData} /></Card>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+    </script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => console.log('ServiceWorker registration successful with scope: ', registration.scope))
+                    .catch(error => console.log('ServiceWorker registration failed: ', error));
+            });
+        }
+    </script>
+</body>
+</html>
+
